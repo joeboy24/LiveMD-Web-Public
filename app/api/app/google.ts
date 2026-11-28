@@ -1,8 +1,11 @@
 export const googleStateCookie = "livemd_google_state";
 
+const googleOrigin = "https://livemdstage.com";
+
 export function googleCallbackURL(request: Request) {
   const origin = new URL(request.url).origin;
-  return `${origin}/api/app/google/callback`;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return `${origin}/api/app/google/callback`;
+  return `${googleOrigin}/api/app/google/callback`;
 }
 
 export function googlePage(message: string) {

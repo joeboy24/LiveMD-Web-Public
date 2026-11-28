@@ -50,6 +50,15 @@ async function SignInBody({ searchParams }: { searchParams: Promise<{ error?: st
             <SignInForm expired={expired} closed={closed} />
           </div>
           <p className="mt-8 text-center text-[13px] text-muted">The player stays with the room.</p>
+          <p className="mt-3 text-center text-[12px] text-muted">
+            <a className="underline decoration-muted/40 underline-offset-2 hover:text-ink" href="/privacy">
+              Privacy Policy
+            </a>
+            <span aria-hidden> · </span>
+            <a className="underline decoration-muted/40 underline-offset-2 hover:text-ink" href="/terms">
+              Terms & Conditions
+            </a>
+          </p>
         </div>
       </div>
     </div>
