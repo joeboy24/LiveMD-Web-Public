@@ -11,6 +11,7 @@ import { readOrganization } from "../(main)/organization/queries";
 import { roles } from "../(main)/organization/sample";
 import { listSongs, showIsOpen } from "./queries";
 import { publishableSongs, publishedShow, snapshotSongs } from "./publication";
+import { teamForShow } from "./team";
 import { cueWordsExceeded, storeCueVoices } from "./cue-speech";
 import { parseCues, parseSections } from "./structure";
 import { ownedAudioKey, signAudioRead, signAudioUpload, storedAudioBytes } from "./storage";
@@ -490,7 +491,9 @@ export async function publishShow(showId: string): Promise<{ error: string | nul
   const show = shows[0];
   if (!show) return { error: "That show is missing." };
   const songs = publishableSongs(await listSongs(showId));
-  const snapshot = { songs };
+  const organization = await readOrganization();
+  const team = organization ? await teamForShow(showId, organization.id) : { open: true, seats: [] };
+  const snapshot = { songs, team };
   const rows = await sql`
     update shows
     set published_at = now(),
@@ -500,7 +503,6 @@ export async function publishShow(showId: string): Promise<{ error: string | nul
   `;
   const publishedAt = rows[0]?.publishedAt;
   if (!publishedAt) return { error: "That show didn't publish." };
-  const organization = await readOrganization();
   if (organization) await notifyPublishedShow(showId, organization.id);
   revalidatePath("/", "layout");
   return {

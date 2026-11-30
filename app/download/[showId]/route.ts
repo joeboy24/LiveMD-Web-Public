@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getSql } from "../../db";
 import { cueVoicePack } from "../../shows/cue-speech";
 import { offlinePackage, snapshotSongs } from "../../shows/publication";
+import { teamForShow, teamFromSnapshot } from "../../shows/team";
 import { saveAudio } from "../../shows/storage";
 import { writeStoreZip } from "../../shows/zip-store";
 
@@ -15,7 +16,8 @@ export async function GET(_request: Request, context: { params: Promise<{ showId
 
   const sql = getSql();
   const rows = await sql`
-    select title, performed_on::text as "performedOn", published_at::text as "publishedAt", published_snapshot as snapshot
+    select title, performed_on::text as "performedOn", published_at::text as "publishedAt", published_snapshot as snapshot,
+      organization_id as "organizationId"
     from shows
     where id = ${showId}
   `;
@@ -45,6 +47,7 @@ export async function GET(_request: Request, context: { params: Promise<{ showId
         title: String(row.title),
         performedOn: String(row.performedOn).slice(0, 10),
         songs,
+        team: teamFromSnapshot(row.snapshot) ?? (row.organizationId ? await teamForShow(showId, String(row.organizationId)) : { open: true, seats: [] }),
       }),
     );
     const entries = [{ name: "show.json", path: manifest }];

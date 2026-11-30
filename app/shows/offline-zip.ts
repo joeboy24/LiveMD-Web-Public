@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cueVoicePack } from "./cue-speech";
 import { saveAudio } from "./storage";
+import type { ShowTeam } from "./team";
 import { writeStoreZip } from "./zip-store";
 
 type OfflineSong = {
@@ -23,6 +24,7 @@ type OfflineFile = {
 export async function showZip(
   show: { id: string; title: string; performedOn: string },
   pack: { songs: OfflineSong[]; files: OfflineFile[] },
+  team?: ShowTeam,
 ) {
   const folder = await mkdtemp(join(tmpdir(), "livemd-"));
   try {
@@ -43,6 +45,7 @@ export async function showZip(
         title: show.title,
         performedOn: show.performedOn.slice(0, 10),
         songs,
+        team,
       }),
     );
     const entries = [{ name: "show.json", path: manifest }];

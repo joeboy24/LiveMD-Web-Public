@@ -152,7 +152,7 @@ const guides: Guide[] = [
       },
       {
         title: "Support",
-        body: "Help opens this page. About and Diagnostic report stay inside the app.",
+        body: "Help opens this page. About holds the site, the Privacy Policy, and the Terms.",
       },
     ],
   },

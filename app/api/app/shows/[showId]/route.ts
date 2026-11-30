@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { getSql } from "../../../../db";
 import { showZip } from "../../../../shows/offline-zip";
+import { teamForShow, teamFromSnapshot } from "../../../../shows/team";
 import { showVisible } from "../../../../shows/queries";
 import { appError, readAppAccount } from "../../account";
 import { layersFor, packageForSeat, seatInPlace, showIdPattern } from "../access";
@@ -32,6 +33,7 @@ export async function GET(request: Request, context: { params: Promise<{ showId:
   }
   const pack = packageForSeat(row.snapshot, layersFor(seat.role));
   if (!pack) return appError("That show has no audio to download.", 404);
+  const team = teamFromSnapshot(row.snapshot) ?? (await teamForShow(showId, placeId));
   const bytes = await showZip(
     {
       id: showId,
@@ -39,6 +41,7 @@ export async function GET(request: Request, context: { params: Promise<{ showId:
       performedOn: String(row.performedOn),
     },
     pack,
+    team,
   );
   if (!bytes) return appError("The show could not be downloaded. Try again when the connection is back.", 500);
   const name = fileName(String(row.title));
