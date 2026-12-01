@@ -21,35 +21,48 @@ async function SignInBody({ searchParams }: { searchParams: Promise<{ error?: st
   const expired = query.error === "expired";
   const closed = query.error === "closed";
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+    <div className="relative flex min-h-0 flex-1 flex-col bg-background">
       <SignInAppearance />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,#25C290_20%,#38A7E2_50%,#FA8E23_80%,transparent)]" />
       <div className="pointer-events-none absolute top-[-18rem] left-1/2 size-[40rem] -translate-x-1/2 rounded-full border border-primary/15" />
       <div className="pointer-events-none absolute top-[-12rem] left-1/2 size-[28rem] -translate-x-1/2 rounded-full border border-primary/10" />
       <div className="pointer-events-none absolute top-16 left-1/2 size-80 -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
-      <div className="relative flex flex-1 flex-col items-center justify-center px-6 py-10">
-        <div className="w-full max-w-[26rem]">
+      <style>{`
+        @media (max-height: 700px) {
+          .sign-in-room { margin-top: 1rem; }
+          .sign-in-title { margin-top: 0.5rem; font-size: 32px; }
+          .sign-in-bars { height: 3.5rem; margin-top: 1rem; }
+          .sign-in-bar { height: var(--short) !important; }
+          .sign-in-copy { margin-top: 0.5rem; }
+          .sign-in-form { margin-top: 1rem; }
+          .sign-in-foot { margin-top: 1rem; }
+          .sign-in-column { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+        }
+      `}</style>
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
+        <div className="sign-in-column mx-auto flex min-h-full w-full max-w-[26rem] flex-col justify-center px-6 py-10">
           <Brand />
-          <p className="mt-10 text-center text-[12px] font-bold tracking-[0.24em] text-primary-hover">THE ROOM</p>
-          <h1 className="mt-3 text-center text-[44px] leading-[0.92] font-bold tracking-tight text-ink sm:text-[56px]">Prepare the show.</h1>
-          <div className="mt-8 flex h-28 items-end justify-center gap-2" aria-hidden="true">
+          <p className="sign-in-room mt-10 text-center text-[12px] font-bold tracking-[0.24em] text-primary-hover">THE ROOM</p>
+          <h1 className="sign-in-title mt-3 text-center text-[44px] leading-[0.92] font-bold tracking-tight text-ink sm:text-[56px]">Prepare the show.</h1>
+          <div className="sign-in-bars mt-8 flex h-28 items-end justify-center gap-2" aria-hidden="true">
             {bars.map((height, index) => (
               <span
                 key={height + index}
-                className="w-3 rounded-full"
+                className="sign-in-bar w-3 rounded-full"
                 style={{
                   height: Math.round(height * 1.4),
+                  ["--short" as string]: `${Math.round(height * 0.7)}px`,
                   background: index % 3 === 0 ? "#25C290" : index % 3 === 1 ? "#38A7E2" : "#FA8E23",
                   opacity: 0.9,
                 }}
               />
             ))}
           </div>
-          <p className="mt-4 text-center text-xs leading-6 text-muted">Sign in to open the charts, stems and seats.</p>
-          <div className="mt-8">
+          <p className="sign-in-copy mt-4 text-center text-xs leading-6 text-muted">Sign in to open the charts, stems and seats.</p>
+          <div className="sign-in-form mt-8">
             <SignInForm expired={expired} closed={closed} />
           </div>
-          <p className="mt-8 text-center text-[13px] text-muted">The player stays with the room.</p>
+          <p className="sign-in-foot mt-8 text-center text-[13px] text-muted">The player stays with the room.</p>
           <p className="mt-3 text-center text-[12px] text-muted">
             <a className="underline decoration-muted/40 underline-offset-2 hover:text-ink" href="/privacy">
               Privacy Policy

@@ -63,9 +63,16 @@ export function seatLimit(plan: string) {
   return plans.find((item) => item.name === plan)?.seats ?? 1;
 }
 
-export function termTotalCents(monthlyCents: number | null, term: "quarter" | "year") {
+export function termTotalCents(monthlyCents: number | null, term: "half" | "year" | "quarter") {
   if (monthlyCents == null) return null;
-  return monthlyCents * (term === "quarter" ? 3 : 12);
+  const months = term === "year" ? 12 : term === "half" ? 6 : 3;
+  return monthlyCents * months;
+}
+
+export function termLabel(term: string) {
+  if (term === "year") return "1 year";
+  if (term === "half") return "6 months";
+  return "3 months";
 }
 
 export type OrderDiscount = {

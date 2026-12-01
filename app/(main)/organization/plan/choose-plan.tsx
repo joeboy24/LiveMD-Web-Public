@@ -21,7 +21,7 @@ export function PlanButton({
 }: {
   plan: string;
   intent: "upgrade" | "choose" | "update";
-  terms?: { term: "quarter" | "year"; label: string; cents: number }[];
+  terms?: { term: "half" | "year"; label: string; cents: number }[];
   seats: number;
   currency: string;
   storage: number | null;
@@ -100,7 +100,7 @@ export function CustomOffer({
   const count = Number.isInteger(typed) && typed > 100 ? typed : Number(saved) > 100 ? Number(saved) : 101;
   const intent = owner && count > allowance ? "upgrade" : owner && !held && count < allowance ? "choose" : null;
   const terms = [
-    quarter ? { term: "quarter" as const, label: "3 months", cents: quarter } : null,
+    quarter ? { term: "half" as const, label: "6 months", cents: quarter } : null,
     year ? { term: "year" as const, label: "1 year", cents: year } : null,
   ].filter((term) => term != null);
 

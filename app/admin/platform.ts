@@ -1,6 +1,7 @@
 import { readSystemPages } from "./access";
 import { getSql } from "../db";
 import { livePlan, readPlanPrices, termOpen, trialDaysLeft } from "../(main)/organization/billing";
+import { termLabel } from "../(main)/organization/sample";
 import { ensureOrganizationTables } from "../(main)/organization/queries";
 
 export type PlatformSeat = {
@@ -101,7 +102,7 @@ export async function readPlatform(): Promise<PlatformOrg[]> {
     list.push({
       id: String(payment.id),
       plan: payment.plan ? String(payment.plan) : "",
-      term: payment.term === "year" ? "1 year" : "3 months",
+      term: termLabel(payment.term ? String(payment.term) : ""),
       amountCents: amount,
       currency: payment.currency ? String(payment.currency) : "usd",
       discount: payment.discount ? String(payment.discount) : "",

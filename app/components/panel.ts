@@ -3,7 +3,7 @@
 export type SideFeature = "help" | "tasks" | "message" | "notifications" | "checkout";
 
 export type CheckoutTerm = {
-  term: "quarter" | "year";
+  term: "half" | "year";
   label: string;
   cents: number;
 };

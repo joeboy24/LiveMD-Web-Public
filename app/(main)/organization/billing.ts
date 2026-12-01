@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { receiptLetter } from "../../auth/letter";
 import { sendMail } from "../../auth/mail";
 import { getSql } from "../../db";
-import { customPriceCents, planAccent, plans, seatLimit, storageGb } from "./sample";
+import { customPriceCents, planAccent, plans, seatLimit, storageGb, termLabel } from "./sample";
 
 const paidPlans = ["Personal", "House", "Room", "Custom"] as const;
 
@@ -13,7 +13,7 @@ export function paymentsConfigured() {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 }
 
-export type PlanTerm = "quarter" | "year";
+export type PlanTerm = "half" | "year" | "quarter";
 
 export type PlanPrice = {
   plan: string;
@@ -308,7 +308,8 @@ export async function recordPaidSession(session: Stripe.Checkout.Session) {
   if (session.payment_status !== "paid") return;
   const organizationId = session.metadata?.organizationId ?? "";
   const plan = session.metadata?.plan ?? "";
-  const term: PlanTerm = session.metadata?.term === "quarter" ? "quarter" : "year";
+  const stored = session.metadata?.term;
+  const term: PlanTerm = stored === "half" || stored === "quarter" ? stored : "year";
   const amount = session.amount_total;
   if (!isPaidPlan(plan) || !isId(organizationId) || !session.id || !Number.isInteger(amount) || amount == null || amount < 50) return;
   const metaSeats = Number(session.metadata?.seats);
@@ -355,7 +356,7 @@ async function sendReceipt(input: {
     orgName,
     plan: input.plan,
     seats: input.seats,
-    term: input.term === "quarter" ? "3 months" : "1 year",
+    term: termLabel(input.term),
     amount: receiptMoney(input.amount, input.currency),
     discount: await discountLabel(input.discount, input.currency),
     credit: input.credit ? receiptMoney(input.credit, input.currency) : null,
@@ -400,6 +401,8 @@ async function writePlan(organizationId: string, plan: string, direction: "up" |
   if (direction === "down" && termOpen(until)) return false;
   if (direction === "down") {
     await sql`update organizations set plan = ${plan}, plan_until = null where id = ${organizationId}`;
+  } else if (term === "half") {
+    await sql`update organizations set plan = ${plan}, plan_until = now() + interval '6 months' where id = ${organizationId}`;
   } else if (term === "quarter") {
     await sql`update organizations set plan = ${plan}, plan_until = now() + interval '3 months' where id = ${organizationId}`;
   } else {

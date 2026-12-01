@@ -94,10 +94,10 @@ export function PriceForm({
         <p className="mt-3 text-[14px] leading-6 text-muted">{detail}</p>
         <div className="mt-auto pt-6">
           <div className="grid grid-cols-2 overflow-hidden rounded-2xl bg-background ring-1 ring-surface-elevated">
-            <PriceReadout label="3 months" value={scaledDollars(quarter, seatCount)} />
+            <PriceReadout label="6 months" value={scaledDollars(quarter, seatCount)} />
             <PriceReadout label="1 year" value={scaledDollars(year, seatCount)} divided />
           </div>
-          <p className="mt-3 text-[12px] font-semibold text-muted">Per month, then ×3 or ×12. Seats × Room price ÷ 100.</p>
+          <p className="mt-3 text-[12px] font-semibold text-muted">Per month, then ×6 or ×12. Seats × Room price ÷ 100.</p>
         </div>
         <SaveButton type="button" pending={saving} disabled={saving || seatCount.trim() === seats || seatCount.trim().length === 0} onClick={() => void commitSeats()} className="mt-4 self-start" />
         <Toast key={toast?.stamp} message={toast?.message ?? null} tone={toast?.tone} onDone={() => setToast(null)} />
@@ -113,13 +113,22 @@ export function PriceForm({
       <p className="mt-3 text-[14px] leading-6 text-muted">{detail}</p>
       <div className="mt-auto pt-6">
         <div className="grid grid-cols-2 overflow-hidden rounded-2xl bg-background ring-1 ring-surface-elevated">
-          <MoneyField label="3 months" name="quarter" value={quarterDollars} onChange={setQuarterDollars} />
+          <MoneyField label="6 months" name="quarter" value={quarterDollars} onChange={setQuarterDollars} />
           <MoneyField label="1 year" name="year" value={yearDollars} onChange={setYearDollars} divided />
-          <CountField label="Seats" name="seats" value={seatCount} onChange={setSeatCount} />
-          <CountField label="GB" name="storage" value={storageCount} onChange={setStorageCount} divided />
-          {personal ? <CountField label="Trial days" name="trial" value={trialCount} onChange={setTrialCount} span /> : null}
+          {personal ? (
+            <>
+              <input type="hidden" name="seats" value={seats} />
+              <input type="hidden" name="storage" value={storage} />
+              <CountField label="Trial days" name="trial" value={trialCount} onChange={setTrialCount} span />
+            </>
+          ) : (
+            <>
+              <CountField label="Seats" name="seats" value={seatCount} onChange={setSeatCount} />
+              <CountField label="GB" name="storage" value={storageCount} onChange={setStorageCount} divided />
+            </>
+          )}
         </div>
-        <p className="mt-3 text-[12px] font-semibold text-muted">Per month. Checkout charges ×3 for 3 months and ×12 for 1 year.</p>
+        <p className="mt-3 text-[12px] font-semibold text-muted">Per month. Checkout charges ×6 for 6 months and ×12 for 1 year.</p>
       </div>
       {state.error ? <p className="mt-3 text-sm text-[#e4372d]">{state.error}</p> : null}
       <SaveButton pending={pending} disabled={pending || !ready} className="mt-4 self-start" />

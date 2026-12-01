@@ -8,7 +8,7 @@ import { PriceForm } from "./price-form";
 
 export default function AdminPricesPage() {
   return (
-    <Suspense fallback={<p className="text-base text-muted">Loading prices.</p>}>
+    <Suspense fallback={<p className="text-base text-muted">Loading pricing.</p>}>
       <Prices />
     </Suspense>
   );
@@ -31,7 +31,7 @@ async function Prices() {
     <div className="grid gap-8">
       <PageIntro
         eyebrow="SYSTEM"
-        title="Prices"
+        title="Pricing"
         detail={`Personal includes ${stored("Personal")} GB and a ${trialDays}-day trial. House includes ${stored("House")} GB. Room includes ${stored("Room")} GB. Custom includes ${stored("Custom")} GB. Above 100 seats its price is the seat count times the Room price, divided by 100.`}
         mark={<span className="rounded-full bg-surface px-3 py-1 text-[12px] font-semibold text-ink ring-1 ring-surface-elevated">{storedAudio == null ? "No audio storage" : `${gigabytes(storedAudio)} GB audio`}</span>}
       />

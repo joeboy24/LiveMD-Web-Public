@@ -21,7 +21,7 @@ const systemLink = {
   href: "/admin",
   label: "System",
   icon: FiSettings,
-  help: "Prices, discounts, organizations, support, and system users.",
+  help: "Pricing, discounts, organizations, support, and system users.",
   current: (pathname: string) => pathname.startsWith("/admin"),
 };
 

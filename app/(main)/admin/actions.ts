@@ -25,10 +25,10 @@ export async function savePlanPrice(_state: PriceState, formData: FormData): Pro
   if (limits.error || limits.seats == null || limits.storage == null) return { error: limits.error, saved: false, stamp: "" };
   const quarter = centsFrom(String(formData.get("quarter") ?? ""));
   const year = centsFrom(String(formData.get("year") ?? ""));
-  if (String(formData.get("quarter") ?? "").trim() && quarter == null) return { error: "Enter the 3-month price in dollars.", saved: false, stamp: "" };
+  if (String(formData.get("quarter") ?? "").trim() && quarter == null) return { error: "Enter the 6-month price in dollars.", saved: false, stamp: "" };
   if (String(formData.get("year") ?? "").trim() && year == null) return { error: "Enter the 1-year price in dollars.", saved: false, stamp: "" };
   if ((quarter != null && quarter < 50) || (year != null && year < 50)) return { error: "The smallest charge is 50 cents.", saved: false, stamp: "" };
-  if (quarter == null && year == null) return { error: "Enter a price for 3 months or 1 year.", saved: false, stamp: "" };
+  if (quarter == null && year == null) return { error: "Enter a price for 6 months or 1 year.", saved: false, stamp: "" };
   const trial = plan === "Personal" ? wholeFrom(String(formData.get("trial") ?? "")) : null;
   if (plan === "Personal" && (trial == null || trial > 365)) return { error: "Enter the trial in days.", saved: false, stamp: "" };
 

@@ -5,7 +5,7 @@ import { appOrigin } from "../../../auth/mail";
 import { readSessionAccount } from "../../../auth/queries";
 import { getSql } from "../../../db";
 import { applySmallerPlan, isPaidPlan, livePlan, paymentsConfigured, readDiscounts, readPlanPrice, readProrationCredit, readSeatAllowance, recordPaidSession, stripeClient, termOpen, writeCustomSeats, type PlanTerm } from "../billing";
-import { orderCents, termTotalCents, type OrderDiscount } from "../sample";
+import { orderCents, termLabel, termTotalCents, type OrderDiscount } from "../sample";
 import { readOrganization } from "../queries";
 import { plans } from "../sample";
 
@@ -32,7 +32,7 @@ export async function buyPlan(_state: PlanState, formData: FormData): Promise<Pl
   }
   const priced = await readPlanPrice(plan);
   const stripe = stripeClient();
-  const monthly = term === "quarter" ? priced?.quarterCents : priced?.yearCents;
+  const monthly = term === "year" ? priced?.yearCents : priced?.quarterCents;
   const cents = termTotalCents(monthly ?? null, term);
   if (!stripe || !priced || !cents) return { error: "Payments are not set up yet." };
   if (plan === "Custom" && !(priced.seats && priced.seats > 100)) return { error: "Custom should be more than 100." };
@@ -45,7 +45,7 @@ export async function buyPlan(_state: PlanState, formData: FormData): Promise<Pl
 
   const account = await readSessionAccount();
   const origin = await appOrigin();
-  const label = term === "quarter" ? "3 months" : "1 year";
+  const label = termLabel(term);
   const seats = plan === "Custom" ? (priced.seats ?? 0) : await readSeatAllowance(plan);
   const lock = `${plan}:${term}:${charge}:${discount.code}`;
   try {
@@ -155,5 +155,5 @@ async function discountFrom(value: FormDataEntryValue | null) {
 
 function termFrom(value: FormDataEntryValue | null): PlanTerm | null {
   const term = String(value ?? "");
-  return term === "quarter" || term === "year" ? term : null;
+  return term === "half" || term === "year" ? term : null;
 }

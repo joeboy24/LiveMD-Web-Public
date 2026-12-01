@@ -145,7 +145,7 @@ function formatTerm(iso: string) {
 
 function PriceLines({ price }: { price: PlanPrice }) {
   const lines = [
-    price.quarterCents ? `${formatPrice(price.quarterCents, price.currency)}/m for 3 months` : "",
+    price.quarterCents ? `${formatPrice(price.quarterCents, price.currency)}/m for 6 months` : "",
     price.yearCents ? `${formatPrice(price.yearCents, price.currency)}/m for 1 year` : "",
   ].filter(Boolean);
   if (lines.length === 0) return null;
@@ -162,8 +162,8 @@ function PriceLines({ price }: { price: PlanPrice }) {
 
 function termsFor(price: PlanPrice | null) {
   if (!price) return [];
-  const terms: { term: "quarter" | "year"; label: string; cents: number }[] = [];
-  if (price.quarterCents) terms.push({ term: "quarter", label: "3 months", cents: price.quarterCents });
+  const terms: { term: "half" | "year"; label: string; cents: number }[] = [];
+  if (price.quarterCents) terms.push({ term: "half", label: "6 months", cents: price.quarterCents });
   if (price.yearCents) terms.push({ term: "year", label: "1 year", cents: price.yearCents });
   return terms;
 }
