@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FiMail } from "react-icons/fi";
 import { Field } from "../../components/field";
@@ -51,6 +51,10 @@ export function SeatBoard({ seats, seatAllowance }: { seats: SeatRecord[]; seatA
     }
     return result;
   }, initial);
+
+  useEffect(() => {
+    return () => setNotice(null);
+  }, []);
 
   const active = seats.filter((seat) => !seat.disabled);
   const count = active.length === 1 ? "1 seat" : `${active.length} seats`;

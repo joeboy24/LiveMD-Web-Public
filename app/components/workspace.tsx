@@ -30,7 +30,7 @@ export function Workspace({ shows, main, todos }: { shows: ReactNode; main: Reac
       </aside>
       <main
         data-help="The open show. Arrange the song, or play the setlist."
-        className={`${listOnly ? "hidden" : "flex"} h-full min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-auto px-4 py-4 md:flex md:overflow-hidden md:px-6`}
+        className={`${listOnly ? "hidden" : "flex"} h-full min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-auto px-4 py-4 md:flex md:px-6 ${home ? "md:overflow-hidden" : ""}`}
       >
         {home && showOpen ? (
           <Link href="/" className="mb-3 inline-flex items-center gap-1 text-[13px] font-semibold text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-primary-hover md:hidden">

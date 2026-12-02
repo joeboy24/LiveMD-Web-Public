@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { FiAlertTriangle, FiCheck, FiInfo } from "react-icons/fi";
 import type { IconType } from "react-icons";
@@ -28,11 +28,20 @@ export function Toast({
 }) {
   const done = useRef(onDone);
   done.current = onDone;
+  const started = useRef<{ message: string; tone: ToastTone; at: number } | null>(null);
   const kind = tones[tone];
   const Icon = icon ?? kind.icon;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!message) return;
+    const now = performance.now();
+    const previous = started.current;
+    const same = previous !== null && previous.message === message && previous.tone === tone;
+    if (same && now - previous.at > 50) {
+      done.current();
+      return;
+    }
+    if (!same) started.current = { message, tone, at: now };
     const id = window.setTimeout(() => done.current(), stay);
     return () => window.clearTimeout(id);
   }, [message, tone]);
