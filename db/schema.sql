@@ -21,6 +21,7 @@ create table if not exists seats (
   name text not null,
   email text,
   role text not null default 'Owner',
+  part text,
   invited_at timestamptz,
   accepted_at timestamptz,
   account_id uuid,

@@ -8,7 +8,7 @@ import { createSignInLink, dropSignInLink, readSessionAccount } from "../../auth
 import { getSql } from "../../db";
 import { readOrganization } from "./queries";
 import { livePlan, readSeatAllowance, readTrialDays } from "./billing";
-import { roles } from "./sample";
+import { parts, roles } from "./sample";
 
 export type OrganizationState = {
   error: string | null;
@@ -74,20 +74,22 @@ export async function addSeat(_state: OrganizationState, formData: FormData): Pr
   const name = cleanName(formData.get("name"));
   const email = cleanEmail(formData.get("email"));
   const role = cleanRole(formData.get("role"));
+  const part = cleanPart(formData.get("part"));
   if (!name) return { error: "Enter a name." };
   if (!email) return { error: "Enter an email." };
   if (!role) return { error: "Choose a role." };
+  if (!part) return { error: "Choose the part they play." };
   const organization = await readOrganization();
   if (!organization) return { error: "Name the organization first." };
   if (organization.seats.some((seat) => seat.email === email)) return { error: "That email already has a seat." };
   if (openSeatCount(organization.seats) >= (await readSeatAllowance(livePlan(organization.plan, organization.planUntil)))) redirect("/organization/plan");
   const sql = getSql();
   await sql`
-    insert into seats (organization_id, name, email, role, invited_at)
-    values (${organization.id}, ${name}, ${email}, ${role}, now())
+    insert into seats (organization_id, name, email, role, part, invited_at)
+    values (${organization.id}, ${name}, ${email}, ${role}, ${part}, now())
   `;
   revalidatePath("/", "layout");
-  const mailed = await emailSeat(email, organization.name, role);
+  const mailed = await emailSeat(email, organization.name, `${role} · ${part}`);
   return { error: mailed.error, sent: mailed.sent, saved: true };
 }
 
@@ -97,8 +99,10 @@ export async function renameSeat(seatId: string, _state: OrganizationState, form
   const name = cleanName(formData.get("name"));
   const email = cleanEmail(formData.get("email"));
   const role = cleanRole(formData.get("role"));
+  const part = cleanPart(formData.get("part"));
   if (!name) return { error: "Enter a name." };
   if (!role) return { error: "Choose a role." };
+  if (!part) return { error: "Choose the part they play." };
   if (!isId(seatId)) return { error: "That seat is missing." };
   const organization = await readOrganization();
   if (!organization) return { error: "Name the organization first." };
@@ -113,7 +117,7 @@ export async function renameSeat(seatId: string, _state: OrganizationState, form
   const sql = getSql();
   const rows = await sql`
     update seats
-    set name = ${name}, email = ${email || null}, role = ${role}
+    set name = ${name}, email = ${email || null}, role = ${role}, part = ${part}
     where id = ${seatId} and organization_id = ${organization.id}
     returning id
   `;
@@ -193,6 +197,7 @@ function openSeatCount(seats: { disabled: boolean }[]) {
 }
 
 const roleNames = new Set<string>(roles.map((role) => role.name));
+const partNames = new Set<string>(parts.map((part) => part.name));
 
 function cleanName(value: FormDataEntryValue | null) {
   const name = String(value ?? "").trim().replace(/\s+/g, " ");
@@ -209,6 +214,11 @@ function cleanEmail(value: FormDataEntryValue | null) {
 function cleanRole(value: FormDataEntryValue | null) {
   const role = String(value ?? "").trim();
   return roleNames.has(role) ? role : "";
+}
+
+function cleanPart(value: FormDataEntryValue | null) {
+  const part = String(value ?? "").trim();
+  return partNames.has(part) ? part : "";
 }
 
 async function emailSeat(email: string, orgName: string, role: string) {

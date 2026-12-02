@@ -8,6 +8,7 @@ export type SeatRecord = {
   name: string;
   email: string | null;
   role: string;
+  part: string | null;
   invited: boolean;
   accountId: string | null;
   disabled: boolean;
@@ -82,6 +83,7 @@ async function migrate() {
   `;
   await sql`alter table seats add column if not exists email text`;
   await sql`alter table seats add column if not exists role text`;
+  await sql`alter table seats add column if not exists part text`;
   await sql`alter table seats add column if not exists invited_at timestamptz`;
   await sql`update seats set role = 'Owner' where role is null`;
   try {
@@ -227,7 +229,7 @@ export const readOrganization = cache(async (): Promise<OrganizationRecord | nul
   if (!row) return null;
   const id = String(row.id);
   const seats = await sql`
-    select id, name, email, role, invited_at, accepted_at, account_id, disabled_at as "disabledAt"
+    select id, name, email, role, part, invited_at, accepted_at, account_id, disabled_at as "disabledAt"
     from seats
     where organization_id = ${id}
     order by created_at asc
@@ -243,6 +245,7 @@ export const readOrganization = cache(async (): Promise<OrganizationRecord | nul
       name: String(seat.name),
       email: seat.email ? String(seat.email) : null,
       role: String(seat.role ?? "Owner"),
+      part: seat.part ? String(seat.part) : null,
       invited: seat.invited_at != null && seat.accepted_at == null,
       accountId: seat.account_id ? String(seat.account_id) : null,
       disabled: seat.disabledAt != null,

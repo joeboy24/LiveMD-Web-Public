@@ -33,8 +33,9 @@ export async function teamForShow(showId: string, organizationId: string): Promi
   if (roles.length === 0 && show.audience === "role" && show.audienceRole) roles.push(String(show.audienceRole));
   if (groups.length === 0 && show.audience === "group" && show.audienceGroupId) groups.push(String(show.audienceGroupId));
   if (roles.length === 0 && groups.length === 0) return { open: true, seats: [] };
+  await sql`alter table seats add column if not exists part text`;
   const seats = await sql`
-    select id, name, role
+    select id, name, role, part
     from seats
     where organization_id = ${organizationId}
       and disabled_at is null
@@ -59,10 +60,11 @@ export async function teamForShow(showId: string, organizationId: string): Promi
     groupsBySeat.set(seatId, current);
   }
   const listed = seats.flatMap((item) => {
-    const role = String(item.role ?? "");
+    const permission = String(item.role ?? "");
+    const part = String(item.part ?? "").trim();
     const membership = groupsBySeat.get(String(item.id)) ?? [];
-    if (!roles.includes(role) && !groups.some((id) => membership.includes(id))) return [];
-    return [{ id: String(item.id), name: String(item.name ?? "").trim(), role }];
+    if (!roles.includes(permission) && !groups.some((id) => membership.includes(id))) return [];
+    return [{ id: String(item.id), name: String(item.name ?? "").trim(), role: part || permission }];
   });
   return { open: false, seats: listed };
 }

@@ -47,7 +47,7 @@ async function SeatsBody() {
       <PageIntro
         eyebrow="SEATS"
         title="Seats"
-        detail={`${organization.name}. Invite someone with a name, an email, and a role. They take the seat when they accept.`}
+        detail={`${organization.name}. Invite someone with a name, an email, a role, and the part they play. They take the seat when they accept.`}
       />
       <SeatBoard seats={organization.seats} seatAllowance={await readSeatAllowance(livePlan(organization.plan, organization.planUntil))} />
     </div>

@@ -32,6 +32,22 @@ export const roles = [
   },
 ] as const;
 
+export const parts = [
+  { name: "Pianist", band: true },
+  { name: "Organist", band: true },
+  { name: "Guitarist", band: true },
+  { name: "Bassist", band: true },
+  { name: "Drummer", band: true },
+  { name: "Percussionist", band: true },
+  { name: "Playback", band: true },
+  { name: "Vocals", band: false },
+  { name: "Lead vocal", band: false },
+  { name: "Background vocal", band: false },
+  { name: "Soprano", band: false },
+  { name: "Alto", band: false },
+  { name: "Tenor", band: false },
+] as const;
+
 export const plans = [
   {
     name: "Personal",
