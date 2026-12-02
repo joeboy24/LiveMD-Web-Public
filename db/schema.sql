@@ -161,5 +161,7 @@ create table if not exists songs (
   mix jsonb,
   stage jsonb,
   position integer not null default 0,
+  suggest_sections boolean not null default false,
+  suggest_sections_chosen boolean not null default false,
   created_at timestamptz not null default now()
 );

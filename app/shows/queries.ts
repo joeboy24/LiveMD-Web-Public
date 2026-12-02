@@ -125,8 +125,31 @@ export async function showPublication(showId: string): Promise<PublishedShow | n
   );
 }
 
+let suggestColumns: Promise<void> | null = null;
+
+export function ensureSuggestColumns() {
+  if (!suggestColumns) {
+    const sql = getSql();
+    suggestColumns = sql`alter table songs add column if not exists suggest_sections boolean not null default false`
+      .then(() => sql`alter table songs add column if not exists suggest_sections_chosen boolean not null default false`)
+      .then(() => undefined);
+  }
+  return suggestColumns;
+}
+
+export async function settleSectionSuggestions(showId: string) {
+  await ensureSuggestColumns();
+  const sql = getSql();
+  await sql`
+    update songs
+    set suggest_sections = false
+    where show_id = ${showId} and suggest_sections_chosen = false
+  `;
+}
+
 export async function listSongs(showId: string): Promise<Song[]> {
   if (!(await showIsOpen(showId))) return [];
+  await ensureSuggestColumns();
   const sql = getSql();
   const rows = await sql`
     select
@@ -145,7 +168,9 @@ export async function listSongs(showId: string): Promise<Song[]> {
       track_keys as "trackKeys",
       mix,
       stage,
-      position
+      position,
+      suggest_sections as "suggestSections",
+      suggest_sections_chosen as "suggestSectionsChosen"
     from songs
     where show_id = ${showId}
     order by position asc, created_at asc
@@ -167,6 +192,8 @@ export async function listSongs(showId: string): Promise<Song[]> {
     mix: storedMix(row.mix),
     stage: storedStage(row.stage),
     position: Number(row.position),
+    suggestSections: row.suggestSections === true,
+    suggestSectionsChosen: row.suggestSectionsChosen === true,
   }));
 }
 

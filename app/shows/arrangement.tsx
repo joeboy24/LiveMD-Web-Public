@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { RowMenu } from "../components/row-menu";
-import { readAudio, saveArrangement, saveMix, saveStage, saveStemLayers, signUpload } from "./actions";
+import { readAudio, saveArrangement, saveMix, saveStage, saveStemLayers, setSuggestSections, signUpload } from "./actions";
 import { busGain, layerGain, storedMix } from "./mix";
 import { SongSettings } from "./song-settings";
 import { createPitch, loadPitch, pitchLatencySamples } from "./pitch";
@@ -13,6 +13,7 @@ import { playable, prepareStretch } from "./stretch";
 import { enqueueSave, flushSaves } from "./save-queue";
 import { THEME_EVENT } from "../theme";
 import { makeClickBuffer } from "./click-track";
+import { suggestSections, type SectionGuess } from "./sections";
 import { activeLyricIndex, barLabel, cueColor, cuePlayPlace, encodeSectionLyrics, lyricBlocks, lyricSectionGroups, moreSectionNames, placedLyrics, sectionAtBar, sectionColor, sectionNames } from "./structure";
 import type { Song, SongCue, SongMix, SongSection, SongStage } from "./types";
 
@@ -62,6 +63,9 @@ export function Arrangement({
 }) {
   const [segment, setSegment] = useState<Segment>("tracks");
   const [sections, setSections] = useState<EditSection[]>(() => withIds(song.sections));
+  const [suggestOn, setSuggestOn] = useState(song.suggestSections);
+  const [guess, setGuess] = useState<SectionGuess[] | null>(null);
+  const [guessReady, setGuessReady] = useState(false);
   const [cues, setCues] = useState<SongCue[]>(song.cues);
   const [leadBeats, setLeadBeats] = useState(song.leadBeats);
   const [slipBars, setSlipBars] = useState(song.slipBars);
@@ -1050,6 +1054,26 @@ export function Arrangement({
   }
 
   useEffect(() => {
+    setSuggestOn(song.suggestSections);
+  }, [song.id, song.suggestSections]);
+
+  useEffect(() => {
+    if (!suggestOn) {
+      setGuess(null);
+      setGuessReady(false);
+      return;
+    }
+    const buffer = bufferRef.current;
+    if (!buffer) {
+      setGuess(null);
+      setGuessReady(false);
+      return;
+    }
+    setGuess(suggestSections(buffer, tempo, song.beatsPerBar));
+    setGuessReady(true);
+  }, [suggestOn, ready, tempo, song.beatsPerBar, song.id, layerKey]);
+
+  useEffect(() => {
     return () => {
       cancelAnimationFrame(rafRef.current);
       for (const item of sourcesRef.current) release(item);
@@ -1422,7 +1446,33 @@ export function Arrangement({
       ) : null}
 
       {segment === "sections" ? (
-        <ul className="mt-4 grid content-start gap-2.5 md:min-h-0 md:flex-1 md:overflow-y-auto">
+        <div className="mt-4 flex min-h-0 flex-1 flex-col">
+        {canEdit ? (
+          <SectionSuggest
+            on={suggestOn}
+            hasTrack={Boolean(song.stemKey)}
+            ready={guessReady}
+            guess={guess}
+            matches={sameGuess(sections, guess)}
+            onToggle={() => {
+              const next = !suggestOn;
+              setSuggestOn(next);
+              const draft = { ...songRef.current, suggestSections: next, suggestSectionsChosen: true };
+              songRef.current = draft;
+              onDraftRef.current(currentDraft(draft, sectionsRef.current, cuesRef.current, leadRef.current, slipRef.current, lyricsRef.current, trackKeysRef.current.slice(), guideKeyRef.current, productionMixRef.current));
+              void setSuggestSections(showId, song.id, next).then((result) => {
+                if (!result.error) return;
+                setSuggestOn(!next);
+                setError(result.error);
+              });
+            }}
+            onUse={() => {
+              if (!guess) return;
+              apply(guess.map((item) => freshSection(item.name, item.bars)), cuesRef.current);
+            }}
+          />
+        ) : null}
+        <ul className="mt-3 grid content-start gap-2.5 md:min-h-0 md:flex-1 md:overflow-y-auto">
           {sections.length === 0 ? (
             <li className="pt-2 text-[16px] text-muted">Mark sections on the track.</li>
           ) : (
@@ -1483,6 +1533,7 @@ export function Arrangement({
             ))
           )}
         </ul>
+        </div>
       ) : null}
 
       {segment === "cues" ? (
@@ -2387,6 +2438,86 @@ function lyricsFromEditor(draft: string[], sections: SongSection[], previousLyri
     return { name: section.name, lines };
   });
   return blocks.some((block) => block.lines.length) ? encodeSectionLyrics(blocks) : "";
+}
+
+function sameGuess(sections: EditSection[], guess: SectionGuess[] | null) {
+  if (!guess || sections.length !== guess.length) return false;
+  return sections.every((section, index) => section.name === guess[index].name && section.bars === guess[index].bars);
+}
+
+function SectionSuggest({
+  on,
+  hasTrack,
+  ready,
+  guess,
+  matches,
+  onToggle,
+  onUse,
+}: {
+  on: boolean;
+  hasTrack: boolean;
+  ready: boolean;
+  guess: SectionGuess[] | null;
+  matches: boolean;
+  onToggle: () => void;
+  onUse: () => void;
+}) {
+  return (
+    <div className="rounded-xl bg-surface px-3.5 py-3">
+      <div className="flex items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-ink">Suggest sections</span>
+          <span className="block text-[12px] text-muted">
+            {on ? "From this track, until you turn it off or publish." : "Turn this on to see a suggestion."}
+          </span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label="Suggest sections"
+          onClick={onToggle}
+          className={`relative h-6 w-11 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-hover ${on ? "bg-primary" : "bg-ink/15"}`}
+        >
+          <span className={`absolute top-0.5 size-5 rounded-full bg-white ${on ? "left-5" : "left-0.5"}`} />
+        </button>
+      </div>
+      {on ? (
+        <div className="mt-3 border-t border-ink/10 pt-3">
+          {!hasTrack ? (
+            <p className="text-[13px] text-muted">Add a track to see a suggestion.</p>
+          ) : !ready ? (
+            <p className="text-[13px] text-muted">Reading the track.</p>
+          ) : !guess ? (
+            <p className="text-[13px] text-muted">No clear sections in this track.</p>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <ol className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+                {guess.map((section, index) => (
+                  <li key={`${section.name}-${index}`} className="min-w-16" style={{ flexGrow: section.bars, flexBasis: 0 }}>
+                    <div className="h-1.5 rounded-full" style={{ backgroundColor: sectionColor(section.name) }} />
+                    <p className="mt-1.5 truncate text-[12px] font-semibold text-ink">{section.name}</p>
+                    <p className="truncate text-[11px] text-muted">{barLabel(section.bars)}</p>
+                  </li>
+                ))}
+              </ol>
+              {matches ? (
+                <p className="shrink-0 text-[13px] text-muted">This matches the suggestion.</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onUse}
+                  className="h-9 shrink-0 rounded-full bg-primary px-3.5 text-[13px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-primary-hover sm:self-center"
+                >
+                  Use this
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function freshSection(name: string, bars: number): EditSection {

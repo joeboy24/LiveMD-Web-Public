@@ -96,6 +96,8 @@ export type Song = {
   mix: SongMix;
   stage: SongStage;
   position: number;
+  suggestSections: boolean;
+  suggestSectionsChosen: boolean;
 };
 
 export type ShowSnapshot = {

@@ -62,8 +62,16 @@ export function SongList({
               setDragged(null);
               place(songId, index);
             }}
-            className={`flex h-16 min-w-0 items-center gap-3 rounded-xl bg-surface px-3 ${dragged === song.id ? "opacity-50" : ""}`}
+            className={`relative flex h-16 min-w-0 items-center gap-3 rounded-xl bg-surface px-3 ${dragged === song.id ? "opacity-50" : ""} ${canOpen ? "cursor-pointer hover:bg-surface-elevated" : ""}`}
           >
+            {canOpen ? (
+              <button
+                type="button"
+                aria-label={`Arrange ${song.title}`}
+                onClick={() => onArrange(song.id)}
+                className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary-hover"
+              />
+            ) : null}
             {canEdit && rows.length > 1 ? (
               <button
                 type="button"
@@ -75,18 +83,20 @@ export function SongList({
                   setDragged(song.id);
                 }}
                 onDragEnd={() => setDragged(null)}
-                className="grid size-6 shrink-0 cursor-grab place-items-center text-muted active:cursor-grabbing"
+                className="relative z-10 grid size-6 shrink-0 cursor-grab place-items-center text-muted active:cursor-grabbing"
               >
                 <GripIcon />
               </button>
             ) : null}
-            <span className="w-[18px] shrink-0 text-[15px] font-semibold text-muted">{index + 1}</span>
-            {playback.activeId === song.id ? <ProgressMark progress={playback.progress} /> : <NoteMark />}
-            <span className="min-w-0 flex-1">
+            <span className="pointer-events-none relative z-10 w-[18px] shrink-0 text-[15px] font-semibold text-muted">{index + 1}</span>
+            <span className="pointer-events-none relative z-10">
+              {playback.activeId === song.id ? <ProgressMark progress={playback.progress} /> : <NoteMark />}
+            </span>
+            <span className="pointer-events-none relative z-10 min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold text-ink">{song.title}</span>
               <span className="mt-0.5 block truncate text-[13px] text-muted">{songLine(song)}</span>
             </span>
-            <div className={`flex shrink-0 items-center gap-1 ${canPlay ? "" : "hidden"}`}>
+            <div className={`relative z-10 flex shrink-0 items-center gap-1 ${canPlay ? "" : "hidden"}`}>
               <button
                 type="button"
                 aria-label={playback.activeId === song.id && playback.playing ? `Pause ${song.title}` : `Play ${song.title}`}
@@ -106,25 +116,27 @@ export function SongList({
                 <StopIcon />
               </button>
             </div>
-            <RowMenu
-              label={`${song.title} actions`}
-              items={[
-                ...(canOpen ? [{ label: "Arrangement", onSelect: () => onArrange(song.id) }] : []),
-                ...(canEdit
-                  ? [
-                      { label: "Edit", onSelect: () => setEditing(song) },
-                      ...(rows.length > 1
-                        ? [
-                            { label: "Move up", disabled: index === 0, onSelect: () => place(song.id, index - 1) },
-                            { label: "Move down", disabled: index === rows.length - 1, onSelect: () => place(song.id, index + 1) },
-                          ]
-                        : []),
-                      { label: "Download", disabled: true },
-                      { label: "Delete", onSelect: () => void history.removeSong(showId, song) },
-                    ]
-                  : []),
-              ]}
-            />
+            <div className="relative z-10">
+              <RowMenu
+                label={`${song.title} actions`}
+                items={[
+                  ...(canOpen ? [{ label: "Arrangement", onSelect: () => onArrange(song.id) }] : []),
+                  ...(canEdit
+                    ? [
+                        { label: "Edit", onSelect: () => setEditing(song) },
+                        ...(rows.length > 1
+                          ? [
+                              { label: "Move up", disabled: index === 0, onSelect: () => place(song.id, index - 1) },
+                              { label: "Move down", disabled: index === rows.length - 1, onSelect: () => place(song.id, index + 1) },
+                            ]
+                          : []),
+                        { label: "Download", disabled: true },
+                        { label: "Delete", onSelect: () => void history.removeSong(showId, song) },
+                      ]
+                    : []),
+                ]}
+              />
+            </div>
           </li>
         ))}
         {canEdit ? (

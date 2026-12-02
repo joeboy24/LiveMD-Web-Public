@@ -83,7 +83,18 @@ export function SongPanel({
     try {
       await flushSaves();
       const result = await publishShow(showId);
-      if (result.publication) setPublished(result.publication);
+      if (result.publication) {
+        setPublished(result.publication);
+        setLibrary((current) =>
+          current.map((song) => {
+            const draft = edits.current.get(song.id) ?? song;
+            if (draft.suggestSectionsChosen) return draft;
+            const next = { ...draft, suggestSections: false };
+            edits.current.set(song.id, next);
+            return next;
+          }),
+        );
+      }
       setPublishError(result.error);
       router.refresh();
     } finally {

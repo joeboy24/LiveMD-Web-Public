@@ -9,7 +9,7 @@ import { livePlan, readStorageGb } from "../(main)/organization/billing";
 import { notifyPublishedShow } from "../(main)/organization/notify";
 import { readOrganization } from "../(main)/organization/queries";
 import { roles } from "../(main)/organization/sample";
-import { listSongs, showIsOpen } from "./queries";
+import { ensureSuggestColumns, listSongs, settleSectionSuggestions, showIsOpen } from "./queries";
 import { publishableSongs, publishedShow, snapshotSongs } from "./publication";
 import { teamForShow } from "./team";
 import { cueWordsExceeded, storeCueVoices } from "./cue-speech";
@@ -141,6 +141,7 @@ export async function createSong(showId: string, _state: FormState, formData: Fo
   const trackKeys = trackKey ? [trackKey] : [];
 
   const sql = getSql();
+  await ensureSuggestColumns();
   const placed = await sql`
     select coalesce(max(position), -1) + 1 as position
     from songs
@@ -149,7 +150,8 @@ export async function createSong(showId: string, _state: FormState, formData: Fo
   const position = Number(placed[0]?.position ?? 0);
   const rows = await sql`
     insert into songs (
-      show_id, title, tempo, beats_per_bar, key, lead_beats, slip_bars, lyrics, stem_key, guide_key, track_keys, position
+      show_id, title, tempo, beats_per_bar, key, lead_beats, slip_bars, lyrics, stem_key, guide_key, track_keys, position,
+      suggest_sections, suggest_sections_chosen
     )
     values (
       ${showId},
@@ -163,12 +165,15 @@ export async function createSong(showId: string, _state: FormState, formData: Fo
       ${stemKey},
       ${guideKey},
       ${JSON.stringify(trackKeys)}::jsonb,
-      ${position}
+      ${position},
+      true,
+      false
     )
     returning
       id, title, tempo, beats_per_bar as "beatsPerBar", key, lead_beats as "leadBeats",
       slip_bars as "slipBars", lyrics, stem_key as "stemKey", guide_key as "guideKey", track_keys as "trackKeys",
-      position
+      sections, cues, mix, stage, position,
+      suggest_sections as "suggestSections", suggest_sections_chosen as "suggestSectionsChosen"
   `;
   revalidatePath("/", "layout");
   return { error: null, saved: true, song: songFromRow(rows[0]) };
@@ -245,6 +250,7 @@ async function writeSongDetails(
   },
 ) {
   const sql = getSql();
+  await ensureSuggestColumns();
   const rows = await sql`
     update songs
     set title = ${details.title},
@@ -258,7 +264,8 @@ async function writeSongDetails(
     returning
       id, title, tempo, beats_per_bar as "beatsPerBar", key, lead_beats as "leadBeats",
       slip_bars as "slipBars", lyrics, stem_key as "stemKey", guide_key as "guideKey", track_keys as "trackKeys",
-      sections, cues, mix, stage, position
+      sections, cues, mix, stage, position,
+      suggest_sections as "suggestSections", suggest_sections_chosen as "suggestSectionsChosen"
   `;
   if (!rows[0]) return null;
   revalidatePath("/", "layout");
@@ -283,6 +290,7 @@ function trackChoice(showId: string, uploaded: FormDataEntryValue | null, curren
 export async function restoreSong(showId: string, song: Song) {
   if (await denied("prepare")) return;
   if (!(await showIsOpen(showId))) return;
+  await ensureSuggestColumns();
   const sql = getSql();
   const position = Number.isInteger(song.position) ? song.position : 0;
   await sql`
@@ -293,7 +301,8 @@ export async function restoreSong(showId: string, song: Song) {
   await sql`
     insert into songs (
       id, show_id, title, tempo, beats_per_bar, key, lead_beats, slip_bars, lyrics,
-      stem_key, guide_key, track_keys, sections, cues, mix, stage, position
+      stem_key, guide_key, track_keys, sections, cues, mix, stage, position,
+      suggest_sections, suggest_sections_chosen
     )
     values (
       ${song.id},
@@ -312,7 +321,9 @@ export async function restoreSong(showId: string, song: Song) {
       ${JSON.stringify(song.cues ?? [])}::jsonb,
       ${JSON.stringify(storedMix(song.mix))}::jsonb,
       ${JSON.stringify(storedStage(song.stage))}::jsonb,
-      ${position}
+      ${position},
+      ${song.suggestSections === true},
+      ${song.suggestSectionsChosen === true}
     )
   `;
   revalidatePath("/", "layout");
@@ -490,6 +501,7 @@ export async function publishShow(showId: string): Promise<{ error: string | nul
   `;
   const show = shows[0];
   if (!show) return { error: "That show is missing." };
+  await settleSectionSuggestions(showId);
   const songs = publishableSongs(await listSongs(showId));
   const organization = await readOrganization();
   const team = organization ? await teamForShow(showId, organization.id) : { open: true, seats: [] };
@@ -522,6 +534,7 @@ export async function publishShow(showId: string): Promise<{ error: string | nul
 export async function deleteShow(showId: string): Promise<ShowSnapshot | null> {
   if (await denied("prepare")) return null;
   if (!(await showIsOpen(showId))) return null;
+  await ensureSuggestColumns();
   const sql = getSql();
   const shows = await sql`
     select id, title, performed_on::text as "performedOn", published_at::text as "publishedAt", published_snapshot as "publishedSnapshot"
@@ -548,6 +561,8 @@ export async function deleteShow(showId: string): Promise<ShowSnapshot | null> {
       mix,
       stage,
       position,
+      suggest_sections as "suggestSections",
+      suggest_sections_chosen as "suggestSectionsChosen",
       created_at::text as "createdAt"
     from songs
     where show_id = ${showId}
@@ -572,6 +587,7 @@ export async function deleteShow(showId: string): Promise<ShowSnapshot | null> {
 
 export async function restoreShow(show: ShowSnapshot) {
   if (await denied("prepare")) return;
+  await ensureSuggestColumns();
   const sql = getSql();
   const snapshot = show.publishedSongs ? JSON.stringify({ songs: show.publishedSongs }) : null;
   await sql`
@@ -588,7 +604,8 @@ export async function restoreShow(show: ShowSnapshot) {
     await sql`
       insert into songs (
         id, show_id, title, tempo, beats_per_bar, key, lead_beats, slip_bars, lyrics,
-        stem_key, guide_key, track_keys, sections, cues, mix, stage, position, created_at
+        stem_key, guide_key, track_keys, sections, cues, mix, stage, position,
+        suggest_sections, suggest_sections_chosen, created_at
       )
       values (
         ${song.id},
@@ -608,6 +625,8 @@ export async function restoreShow(show: ShowSnapshot) {
         ${JSON.stringify(storedMix(song.mix))}::jsonb,
         ${JSON.stringify(storedStage(song.stage))}::jsonb,
         ${song.position},
+        ${song.suggestSections === true},
+        ${song.suggestSectionsChosen === true},
         ${song.createdAt}::timestamptz
       )
     `;
@@ -643,7 +662,27 @@ function songFromRow(row: Record<string, unknown>): Song {
     mix: storedMix(row.mix),
     stage: storedStage(row.stage),
     position: Number(row.position ?? 0),
+    suggestSections: row.suggestSections === true,
+    suggestSectionsChosen: row.suggestSectionsChosen === true,
   };
+}
+
+export async function setSuggestSections(showId: string, songId: string, enabled: boolean) {
+  const block = await denied("prepare");
+  if (block) return { error: block };
+  if (!(await showIsOpen(showId))) return { error: "This show is limited to another group or role." };
+  await ensureSuggestColumns();
+  const sql = getSql();
+  const rows = await sql`
+    update songs
+    set suggest_sections = ${enabled},
+        suggest_sections_chosen = true
+    where id = ${songId} and show_id = ${showId}
+    returning id
+  `;
+  if (!rows[0]) return { error: "That song is missing." };
+  revalidatePath("/", "layout");
+  return { error: null as string | null };
 }
 
 function trackKeysFrom(value: unknown) {

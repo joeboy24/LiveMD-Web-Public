@@ -7,6 +7,7 @@ import { defaultMix, storedMix } from "../../../../shows/mix";
 import { publishableSongs } from "../../../../shows/publication";
 import { teamForShow } from "../../../../shows/team";
 import { defaultStage, storedStage } from "../../../../shows/stage";
+import { settleSectionSuggestions } from "../../../../shows/queries";
 import { parseCues, parseSections } from "../../../../shows/structure";
 import type { Song, SongMix, SongStage } from "../../../../shows/types";
 
@@ -118,6 +119,7 @@ export async function POST(request: Request) {
   for (const row of current) {
     if (!used.has(String(row.id))) await sql`delete from songs where id = ${row.id}`;
   }
+  await settleSectionSuggestions(showId);
   const snapshot = { songs: publishableSongs(stored), team: await teamForShow(showId, placeId) };
   const stamped = await sql`
     update shows
@@ -161,6 +163,8 @@ function songRecord(
     mix,
     stage,
     position,
+    suggestSections: false,
+    suggestSectionsChosen: true,
   };
 }
 
