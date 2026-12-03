@@ -37,24 +37,32 @@ export function IdentityForm({ name, email, phone }: { name: string; email: stri
   );
 }
 
-export function PasswordForm() {
+export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
+  const [needsCurrent, setNeedsCurrent] = useState(hasPassword);
   const [notice, setNotice] = useState<string | null>(null);
   const [state, action, pending] = useActionState(savePassword, initial);
-  const ready = current.length > 0 && next.length >= 8;
+  const ready = next.length >= 8 && (!needsCurrent || current.length > 0);
+
+  useEffect(() => setNeedsCurrent(hasPassword), [hasPassword]);
 
   useEffect(() => {
     if (!state.saved) return;
     setNotice("Password saved.");
     setCurrent("");
     setNext("");
+    setNeedsCurrent(true);
   }, [state.saved, state.stamp]);
 
   return (
     <form action={action} className="mt-4">
-      <Field label="Current password" name="current" type="password" value={current} onChange={(event) => setCurrent(event.target.value)} autoComplete="current-password" />
-      <Field className="mt-4" label="New password" name="next" type="password" value={next} onChange={(event) => setNext(event.target.value)} autoComplete="new-password" />
+      {needsCurrent ? (
+        <Field label="Current password" name="current" type="password" value={current} onChange={(event) => setCurrent(event.target.value)} autoComplete="current-password" />
+      ) : (
+        <p className="mb-4 text-[13px] leading-5 text-muted">This account has no password yet. Choose one, then change it here whenever you want.</p>
+      )}
+      <Field className={needsCurrent ? "mt-4" : ""} label={needsCurrent ? "New password" : "Password"} name="next" type="password" value={next} onChange={(event) => setNext(event.target.value)} autoComplete="new-password" />
       {state.error ? <p className="mt-3 text-sm text-[#e4372d]">{state.error}</p> : null}
       <SaveButton pending={pending} disabled={pending || !ready} className="mt-4" />
       <Toast message={notice} onDone={() => setNotice(null)} />

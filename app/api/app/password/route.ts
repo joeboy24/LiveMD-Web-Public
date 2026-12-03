@@ -8,11 +8,13 @@ export async function POST(request: Request) {
   const body = await readJson(request);
   const current = cleanPassword(body.current);
   const next = cleanPassword(body.next);
-  if (!current) return appError("Enter your current password.", 400);
   if (next.length < 8) return appError("Use at least 8 characters.", 400);
-  if (current === next) return appError("Choose a different password.", 400);
   const secret = await readAccountSecret(account.id);
-  if (!secret || !(await checkPassword(current, secret))) return appError("That password is wrong.", 400);
+  if (secret) {
+    if (!current) return appError("Enter your current password.", 400);
+    if (current === next) return appError("Choose a different password.", 400);
+    if (!(await checkPassword(current, secret))) return appError("That password is wrong.", 400);
+  }
   await replaceAccountPassword(account.id, await hashPassword(next));
   return Response.json({ saved: true }, { headers: { "Cache-Control": "no-store" } });
 }

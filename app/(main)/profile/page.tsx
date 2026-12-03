@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { readOwnSupportMail } from "../../admin/access";
 import { readAccess } from "../../auth/access";
-import { readSessionAccount } from "../../auth/queries";
+import { readAccountSecret, readSessionAccount } from "../../auth/queries";
 import { PageIntro } from "../organization/chrome";
 import { readOrganization } from "../organization/queries";
 import { roles } from "../organization/sample";
@@ -22,6 +22,7 @@ async function ProfileBody() {
     readOrganization(),
     readOwnSupportMail(),
   ]);
+  const hasPassword = account ? Boolean(await readAccountSecret(account.id)) : false;
   const name = account?.name ?? "";
   const email = account?.email ?? "";
   const role = roles.find((item) => item.name === access.role) ?? null;
@@ -36,7 +37,7 @@ async function ProfileBody() {
         </section>
         <section className="rounded-2xl bg-surface p-5">
           <h2 className="text-[15px] font-semibold text-ink">Password</h2>
-          <PasswordForm />
+          <PasswordForm hasPassword={hasPassword} />
         </section>
       </div>
       {seated || (account && supportMail !== null) ? (

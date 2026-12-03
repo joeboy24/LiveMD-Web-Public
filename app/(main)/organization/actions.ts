@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { denied } from "../../auth/access";
 import { appOrigin, mailConfigured, sendInvitation } from "../../auth/mail";
-import { createSignInLink, dropSignInLink, readSessionAccount } from "../../auth/queries";
+import { hashPassword, seatPassword } from "../../auth/password";
+import { createSignInLink, dropSignInLink, findAccountByEmail, readSessionAccount } from "../../auth/queries";
 import { getSql } from "../../db";
 import { readOrganization } from "./queries";
 import { livePlan, readSeatAllowance, readTrialDays } from "./billing";
@@ -89,7 +90,7 @@ export async function addSeat(_state: OrganizationState, formData: FormData): Pr
     values (${organization.id}, ${name}, ${email}, ${role}, ${part}, now())
   `;
   revalidatePath("/", "layout");
-  const mailed = await emailSeat(email, organization.name, `${role} · ${part}`);
+  const mailed = await emailSeat(email, name, organization.name, `${role} · ${part}`);
   return { error: mailed.error, sent: mailed.sent, saved: true };
 }
 
@@ -144,7 +145,7 @@ export async function reinviteSeat(seatId: string): Promise<OrganizationState> {
   if (!rows[0]) return { error: "That seat is missing." };
   revalidatePath("/", "layout");
   if (!seat.email) return { error: "Enter an email." };
-  const mailed = await emailSeat(seat.email, organization.name, seat.role);
+  const mailed = await emailSeat(seat.email, seat.name, organization.name, seat.role);
   return { error: mailed.error, sent: mailed.sent };
 }
 
@@ -221,13 +222,24 @@ function cleanPart(value: FormDataEntryValue | null) {
   return partNames.has(part) ? part : "";
 }
 
-async function emailSeat(email: string, orgName: string, role: string) {
+async function emailSeat(email: string, name: string, orgName: string, role: string) {
   if (!mailConfigured()) return { error: null, sent: false };
+  const existing = await findAccountByEmail(email);
+  const password = existing?.passwordHash ? null : seatPassword();
+  const passwordHash = password ? await hashPassword(password) : null;
+  const sql = getSql();
+  if (passwordHash && existing) {
+    await sql`update accounts set password_hash = ${passwordHash}, name = coalesce(name, ${name}) where id = ${existing.id}`;
+  } else if (passwordHash) {
+    await sql`insert into accounts (email, name, password_hash) values (${email}, ${name}, ${passwordHash})`;
+  }
   const token = await createSignInLink(email);
   const url = `${await appOrigin()}/sign-in/verify?token=${encodeURIComponent(token)}`;
-  const sent = await sendInvitation(email, orgName, role, url);
+  const sent = await sendInvitation(email, orgName, role, url, password);
   if (sent.error) {
     await dropSignInLink(token);
+    if (passwordHash && existing) await sql`update accounts set password_hash = null where id = ${existing.id}`;
+    if (passwordHash && !existing) await sql`delete from accounts where lower(email) = ${email} and password_hash = ${passwordHash}`;
     return { error: "The email could not be sent.", sent: false };
   }
   return { error: null, sent: true };

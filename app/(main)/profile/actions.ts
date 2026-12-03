@@ -33,8 +33,11 @@ export async function savePassword(_state: ProfileState, formData: FormData): Pr
   const next = cleanPassword(formData.get("next"));
   if (next.length < 8) return { ...idle, error: "Use at least 8 characters." };
   const secret = await readAccountSecret(account.id);
-  if (!secret || !(await checkPassword(current, secret))) return { ...idle, error: "That password is wrong." };
-  if (current === next) return { ...idle, error: "Choose a different password." };
+  if (secret) {
+    if (!current) return { ...idle, error: "Enter your current password." };
+    if (!(await checkPassword(current, secret))) return { ...idle, error: "That password is wrong." };
+    if (current === next) return { ...idle, error: "Choose a different password." };
+  }
   await replaceAccountPassword(account.id, await hashPassword(next));
   return { error: null, saved: true, stamp: String(Date.now()) };
 }

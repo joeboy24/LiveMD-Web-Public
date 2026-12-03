@@ -6,19 +6,29 @@ export type Letter = {
 
 const font = "'Segoe UI', 'Avenir Next', 'Trebuchet MS', sans-serif";
 
-export function invitationLetter(orgName: string, role: string, url: string): Letter {
+export function invitationLetter(orgName: string, role: string, url: string, password?: string | null): Letter {
   const name = orgName.trim();
   const seat = role.trim();
+  const given = password?.trim() ?? "";
+  const passwordLine = given
+    ? `Your password: ${given}\n\nOpen Profile and change it when you can. Until then, sign in with this password.`
+    : "Sign in with your Live MD password. Open Profile if you want to change it.";
   return {
     subject: `You're invited to ${name}`,
-    text: `You're invited to ${name} on Live MD.\nYour seat: ${seat}\n\nTake your seat:\n${url}\n\nThis link expires in 15 minutes. If you were not expecting it, you can ignore this email.`,
+    text: `You're invited to ${name} on Live MD.\nYour seat: ${seat}\n\n${passwordLine}\n\nTake your seat:\n${url}\n\nThe link expires in 15 minutes. The password does not.\n\nIf you were not expecting it, you can ignore this email.`,
     html: card({
       preheader: `Your ${seat} seat at ${name} is ready.`,
       eyebrow: "Invitation",
       title: `You're invited to ${name}`,
-      detail: `A ${seat} seat is waiting for you on Live MD.`,
+      detail: given
+        ? `A ${seat} seat is waiting for you on Live MD. Open Profile and change this password when you can.`
+        : `A ${seat} seat is waiting for you on Live MD. Sign in with your password.`,
       action: "Take your seat",
       url,
+      facts: given ? [{ label: "Password", value: given }] : undefined,
+      footer: given
+        ? "You can keep using this password until you change it. The link expires in 15 minutes. If you were not expecting this, you can ignore this email."
+        : "The link expires in 15 minutes. If you were not expecting this, you can ignore this email.",
     }),
   };
 }

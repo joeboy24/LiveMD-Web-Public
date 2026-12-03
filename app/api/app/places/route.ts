@@ -1,6 +1,6 @@
 import { ensureOrganizationTables } from "../../../(main)/organization/queries";
 import { planAccent } from "../../../(main)/organization/sample";
-import { attachSeats, readAccountByToken } from "../../../auth/queries";
+import { attachSeats, readAccountByToken, readAccountSecret } from "../../../auth/queries";
 import { getSql } from "../../../db";
 import { appError } from "../account";
 
@@ -34,7 +34,8 @@ export async function GET(request: Request) {
       };
     }),
   ];
-  return Response.json({ places }, { headers: { "Cache-Control": "no-store" } });
+  const hasPassword = Boolean(await readAccountSecret(account.id));
+  return Response.json({ places, hasPassword }, { headers: { "Cache-Control": "no-store" } });
 }
 
 function livePlan(plan: string, until: unknown) {

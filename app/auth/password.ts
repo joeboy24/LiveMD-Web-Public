@@ -3,6 +3,12 @@ import { promisify } from "util";
 
 const scrypt = promisify(scryptCallback);
 const keyLength = 32;
+const passwordAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+export function seatPassword() {
+  const bytes = randomBytes(12);
+  return [...bytes].map((byte) => passwordAlphabet[byte % passwordAlphabet.length]).join("");
+}
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("base64url");

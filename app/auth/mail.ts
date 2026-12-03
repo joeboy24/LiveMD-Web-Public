@@ -60,8 +60,8 @@ export async function sendMail(to: string, subject: string, text: string, html: 
   }
 }
 
-export async function sendInvitation(email: string, orgName: string, role: string, url: string) {
-  const letter = invitationLetter(orgName, role, url);
+export async function sendInvitation(email: string, orgName: string, role: string, url: string, password?: string | null) {
+  const letter = invitationLetter(orgName, role, url, password);
   return sendMail(email, letter.subject, letter.text, letter.html);
 }
 
